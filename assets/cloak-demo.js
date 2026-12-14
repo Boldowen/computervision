@@ -42,6 +42,24 @@
     });
   }
 
+  async function fetchWithProgress(url, cb) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`загвар татаж чадсангүй (HTTP ${res.status})`);
+    const total = +res.headers.get("content-length") || 26501191;
+    if (!res.body) return res.arrayBuffer();
+    const reader = res.body.getReader(), parts = [];
+    let got = 0, lastT = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value); got += value.length;
+      if (performance.now() - lastT > 200) { cb(got, total); lastT = performance.now(); }
+    }
+    const out = new Uint8Array(got); let o = 0;
+    for (const p of parts) { out.set(p, o); o += p.length; }
+    return out.buffer;
+  }
+
   async function loadModel() {
     if (session) return;
     setStatus("ONNX Runtime ачаалж байна…");
@@ -50,8 +68,9 @@
     ort.env.wasm.wasmPaths = ORT_URL.replace(/[^/]+$/, "");
     // threads need cross-origin isolation (provided by coi-sw.js); 4 threads were fastest on the laptop
     ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 4) : 1;
-    setStatus("U-Net загварыг ачаалж байна (26 MB)…");
-    const buf = await (await fetch(MODEL_URL)).arrayBuffer();
+    const buf = await fetchWithProgress(MODEL_URL, (got, total) =>
+      setStatus(`U-Net загварыг ачаалж байна: ${(got / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB` +
+                (total ? ` (${Math.round((100 * got) / total)}%)` : "") + ". Дараагийн удаа cache-ээс шууд ачаална."));
     const eps = navigator.gpu ? ["webgpu", "wasm"] : ["wasm"];
     for (const e of eps) {
       try {
