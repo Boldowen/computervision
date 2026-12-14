@@ -1,0 +1,52 @@
+{
+ "verdict": "VALID and fully human-verified",
+ "checks": {
+  "pairing": {
+   "result": "PASS",
+   "detail": "0 problems "
+  },
+  "readable": {
+   "result": "PASS",
+   "detail": "0 unreadable []"
+  },
+  "dims": {
+   "result": "PASS",
+   "detail": "0 mismatches []"
+  },
+  "mask_format": {
+   "result": "PASS",
+   "detail": "0 not single-channel PNG []"
+  },
+  "mask_values": {
+   "result": "PASS",
+   "detail": "0 masks with values outside {0,255} []"
+  },
+  "leakage_bg": {
+   "result": "PASS",
+   "detail": "0 leaking background_ids {}"
+  },
+  "leakage_video": {
+   "result": "PASS",
+   "detail": "0 leaking video_ids {}"
+  },
+  "dup_across": {
+   "result": "PASS",
+   "detail": "0 cross-split near-duplicates []"
+  },
+  "negatives": {
+   "result": "PASS",
+   "detail": "12 negatives, 0 with non-empty mask; 12/12 human-verified"
+  },
+  "status_sync": {
+   "result": "PASS",
+   "detail": "0 problems []"
+  },
+  "review_coverage": {
+   "result": "PASS",
+   "detail": "all: 1060/1060 human-reviewed; train: 742/742 human-reviewed; val: 159/159 human-reviewed; test: 159/159 human-reviewed"
+  }
+ },
+ "status_counts": {
+  "human_approved": 1060
+ }
+}

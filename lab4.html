@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 4 — Бодит цагийн AI үл үзэгдэх нөмрөг</title>
+<link rel="stylesheet" href="assets/deck.css">
+<style>
+  .unet { display: flex; align-items: flex-end; justify-content: center; gap: 10px; height: 250px; margin: 6px 0 4px; position: relative; }
+  .unet .blk { width: 46px; border-radius: 6px; display: flex; align-items: flex-end; justify-content: center; font-size: 11.5px; font-weight: 700; color: #fff; padding-bottom: 4px; }
+  .unet .enc { background: #257de0; }
+  .unet .dec { background: #5a9be6; }
+  .unet .mid { background: #164f91; }
+  .unet .out { background: #0f8a5f; }
+  .unet .gap { width: 14px; }
+  .unet-legend { display: flex; gap: 18px; justify-content: center; font-size: 13.5px; color: var(--ink-2); }
+  .unet-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+</style>
+</head>
+<body class="deck-body">
+<div class="topbar">
+  <a class="home-link" href="index.html">← Лабууд</a>
+  <span class="deck-title">Lab 4 · Бодит цагийн AI үл үзэгдэх нөмрөг</span>
+  <span class="spacer"></span>
+  <span class="counter">1 / 1</span>
+  <button data-act="overview" title="Бүх слайд (O)">Бүх слайд</button>
+  <button data-act="fullscreen" title="Бүтэн дэлгэц (F)">⛶</button>
+</div>
+<div class="progress"></div>
+
+<div class="stage-wrap"><div class="stage">
+
+<!-- 1 -->
+<section class="slide title-slide">
+  <div class="left">
+    <div class="kicker">ICSI265 · Lab 4</div>
+    <h1>Бодит цагийн AI үл үзэгдэх нөмрөг</h1>
+    <p class="lead">Ногоон нөмрөгийг <b>U-Net</b> сегментацийн загвараар пиксел бүрээр нь илрүүлж, тэр хэсэгт урьдчилан авсан дэвсгэр зургийг тавина. Ингэснээр webcam-ын бичлэг дээр нөмрөг «алга» болно.</p>
+    <div class="tags">
+      <span class="tag">Өөрсдийн dataset · 1,060 зураг</span><span class="tag">SAM 2.1</span><span class="tag">Хүний хяналт</span>
+      <span class="tag">U-Net · MobileNetV2</span><span class="tag">Colab T4</span><span class="tag">ONNX · CPU ~16 FPS</span>
+    </div>
+    <p class="small muted" style="margin-top:14px">Баруун талд: сургалтад огт ороогүй (test) орчин дээрх өмнө ба дараах зураг</p>
+  </div>
+  <div class="right" style="background-image:url('assets/lab4/hero.jpg');background-size:contain;background-color:#f3f5f8"></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Санаа</div>
+  <h2>Яагаад гүн сургалт хэрэгтэй вэ?</h2>
+  <div class="content">
+    <div class="cols" style="align-items:start">
+      <div>
+        <p><b>Сонгодог арга:</b> HSV өнгөөр «ногоон» пикселийг сонгоод дэвсгэрээр солино.</p>
+        <ul class="small">
+          <li>Орчинд байгаа ногоон эд зүйл (тааз, хана, зурагт хуудас) хамт алга болно.</li>
+          <li>Проекторын гэрэл тусахад нөмрөгийн өнгө цэнхэр болж хувирна.</li>
+          <li>Бараан, сүүдэртэй хэсэг босгоос гадуур гарч таслагдана.</li>
+        </ul>
+        <p style="margin-top:14px"><b>Бидний арга:</b> «нөмрөг мөн эсэхийг» өнгө, хэлбэр, бүтэц, орчноос нь хамтад нь сурах <b>U-Net</b>.</p>
+      </div>
+      <div class="callout">Зорилго нь <b>загвар сургахаас гадна</b> түүнд хэрэгтэй <b>өгөгдлийг өөрсдөө бүтээх</b> явдал байсан. Үүнд бичлэг хийх, кадр сонгох, annotation хийх, хүнээр хянуулах, өгөгдөл алдагдахгүйгээр хуваах ажлууд багтана. Ажлын ихэнх хэсэг нь энэ dataset pipeline байсан.</div>
+    </div>
+    <div class="flow compact" style="margin-top:20px">
+      <div class="step"><div class="n">1</div><div class="t">Бичлэг</div><div class="d">12 орчин, 4K</div></div><div class="arrow">→</div>
+      <div class="step"><div class="n">2</div><div class="t">Кадр сонголт</div><div class="d">10,778 → 1,048</div></div><div class="arrow">→</div>
+      <div class="step"><div class="n">3</div><div class="t">Авто annotation</div><div class="d">SAM 2.1 + HSV prompt</div></div><div class="arrow">→</div>
+      <div class="step"><div class="n">4</div><div class="t">Хүний хяналт</div><div class="d">1,060 / 1,060</div></div><div class="arrow">→</div>
+      <div class="step"><div class="n">5</div><div class="t">U-Net сургалт</div><div class="d">Colab T4</div></div><div class="arrow">→</div>
+      <div class="step"><div class="n">6</div><div class="t">Webcam demo</div><div class="d">ONNX, CPU</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">1 · Өгөгдөл цуглуулалт</div>
+  <h2>12 орчинд бичлэг хийсэн</h2>
+  <div class="content">
+    <div class="kpis">
+      <div class="kpi"><div class="v">12</div><div class="l">бичлэг, тус бүр өөр орчинд<br>(коридор, танхим, анги)</div></div>
+      <div class="kpi"><div class="v">6.0 мин</div><div class="l">нийт бичлэг, 4K босоо<br>2160×3840, ~30 fps</div></div>
+      <div class="kpi"><div class="v">10,778</div><div class="l">нийт кадр</div></div>
+      <div class="kpi"><div class="v">12</div><div class="l">нөмрөггүй дэвсгэр зураг (still)<br>→ negative жишээ</div></div>
+    </div>
+    <div class="cols wide-left" style="align-items:start">
+      <figure class="fig"><img src="assets/lab4/all_stills.jpg" alt="12 орчны нөмрөггүй зургууд"><figcaption>12 орчны нөмрөггүй зураг (bg01–bg12)</figcaption></figure>
+      <ul class="small" style="margin-top:0">
+        <li>Нөмрөг нь тод ногоон, лого бүхий флийс хөнжил.</li>
+        <li>bg01–10-т нэг хүн, bg11–12-т (анги, проектортой) нөгөө хүн бичигдсэн.</li>
+        <li><b>bg11 нь demo хийх анги.</b></li>
+        <li>Анхны бичлэгүүдийг <b>хэзээ ч өөрчлөөгүй, устгаагүй</b>. Бүх алхам хуулбар дээр ажилласан.</li>
+        <li>Бичлэг бүрт нөмрөг үргэлж харагдаж байсан тул <b>хоосон кадр байгаагүй</b>. Иймээс дэвсгэр зургийг зохиомлоор үүсгээгүй. Still зургийг зөвхөн negative жишээ болгон ашигласан.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">2 · Кадр сонголт</div>
+  <h2>10,778 кадраас олон янзын 1,048-ыг сонгох</h2>
+  <div class="content">
+    <div class="cols wide-left">
+      <figure class="fig"><img src="assets/lab4/frame_funnel.png" alt="Кадрын тоо алхам бүрт: 10778, 3597, 3595, 1048, 1048"></figure>
+      <div>
+        <ol class="small" style="padding-left:20px;margin-top:0">
+          <li>3 кадр тутмаас нэгийг авч <b>3,597 нэр дэвшигч</b> гаргана (~10 fps).</li>
+          <li><b>Бүдгэрэлт:</b> Laplacian дисперс нь тухайн бичлэгийн медианы 30%-иас бага бол хаяна (2 кадр).</li>
+          <li><b>Давхардал:</b> SSIM ≥ 0.975 (9 кадр), pHash.</li>
+          <li><b>Цаг хугацааны зай:</b> сонгогдсон кадраас 5 кадраас ойр бол хаяна (1,645).</li>
+          <li><b>Олон янз байдал:</b> орчин бүрт квот тогтоож, <i>farthest-point sampling</i>-аар бие биеэсээ хамгийн ялгаатай кадруудыг сонгоно.</li>
+        </ol>
+        <div class="callout" style="margin-top:8px">Тоог нэмэгдүүлэхийн тулд өгөгдлийг <b>хуулбарлаагүй</b>. 1,048 кадр + 12 still = <b>1,060</b>.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">3 · Annotation · Пилот туршилт</div>
+  <h2>Аль аргаар mask гаргах вэ? HSV vs GrabCut vs SAM 2</h2>
+  <div class="content">
+    <figure class="fig full"><img src="assets/lab4/pilot_bg11.jpg" alt="bg11 дээр HSV, GrabCut, SAM2 харьцуулалт"><figcaption>bg11 (проектортой анги): эх зураг · HSV · GrabCut · SAM 2 (ногоон цэг = positive, улаан = negative, шар = box) · binary mask</figcaption></figure>
+    <table class="t" style="margin-top:10px">
+      <tr><th>Арга</th><th class="num">SAM 2-той IoU</th><th class="num">Хугацаа / зураг (CPU)</th><th>Ажиглалт</th></tr>
+      <tr><td>HSV босго + морфологи</td><td class="num">0.948</td><td class="num">0.02 с</td><td>Проекторын цэнхэр гэрэлтэй хэсгийг алддаг. Бараан орчинд тасархай гардаг.</td></tr>
+      <tr><td>HSV + GrabCut</td><td class="num">0.956</td><td class="num">3.8 с</td><td>Илүү гөлгөр боловч өнгөнөөс хамааралтай хэвээр.</td></tr>
+      <tr class="best"><td>SAM 2.1 small + HSV prompt</td><td class="num">—</td><td class="num">2.7–4.3 с</td><td>Хил гөлгөр, гэрэлтсэн хэсгийг оруулж, гар, нүүрийг хасдаг. <span class="hl">Сонгосон</span></td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">3 · Annotation · SAM 2.1</div>
+  <h2>HSV зөвхөн «заана», хилийг SAM шийднэ</h2>
+  <div class="content">
+    <div class="cols" style="align-items:start">
+      <div>
+        <ol class="small" style="padding-left:20px;margin-top:0">
+          <li>HSV (H 38–92, S ≥ 70, V ≥ 20)-аар нөмрөгийн <b>ойролцоо байрлалыг</b> олно.</li>
+          <li>Үүнээс <b>prompt</b> гаргана: box, нөмрөг дээр 4 positive цэг, ногоон биш газарт 3 negative цэг.</li>
+          <li><b>SAM 2.1 hiera-small</b> (CPU) mask-ийг гаргана.</li>
+          <li><b>Refine:</b> mask-аас гадуур том ногоон хэсэг үлдсэн бол түүн дээр positive цэг нэмээд дахин ажиллуулна.</li>
+          <li><b>Дараах боловсруулалт:</b> жижиг арлуудыг арилгаж, зөвхөн 0.04%-иас бага нүхийг дүүргэнэ. Том завсрыг бодит завсар гэж үзэн үлдээнэ.</li>
+        </ol>
+        <div class="kpis three" style="margin-top:12px">
+          <div class="kpi"><div class="v">~2.6 с</div><div class="l">зураг тутамд (CPU)</div></div>
+          <div class="kpi"><div class="v">~47 мин</div><div class="l">1,060 зураг</div></div>
+          <div class="kpi"><div class="v">0 ₮</div><div class="l">төлбөртэй API ашиглаагүй</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="callout"><b>Яагаад HSV mask-ийг шууд ашиглаагүй вэ?</b><br>Тэгвэл U-Net зөвхөн HSV-ийн алдааг давтаж сурна. Харин SAM 2 хэлбэр, бүтцийг харж хилийг шийддэг тул HSV-ийн алддаг хэсгийг (проекторын гэрэл, бараан зах) оруулж чадна.</div>
+        <figure class="fig" style="margin-top:14px;height:auto"><img src="assets/lab4/pilot_bg08.jpg" alt="bg08 пилот харьцуулалт" style="max-height:200px"><figcaption>bg08 пилот: SAM нь нөмрөгийг барьсан гар, хүний биеийг хасаж байна</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">4 · Чанарын шалгалт</div>
+  <h2>Автомат QA flag ба олдсон алдаа</h2>
+  <div class="content">
+    <div class="cols wide-right" style="align-items:start">
+      <div>
+        <table class="t">
+          <tr><th>QA flag</th><th class="num">Тоо</th></tr>
+          <tr><td>possible_drift <span class="muted small">(өмнөх кадртай IoU бага)</span></td><td class="num">167</td></tr>
+          <tr><td>area_jump <span class="muted small">(талбай огцом өөрчлөгдсөн)</span></td><td class="num">108</td></tr>
+          <tr><td>sam_hsv_disagree</td><td class="num">14</td></tr>
+          <tr><td>verify_empty <span class="muted small">(negative)</span></td><td class="num">12</td></tr>
+          <tr><td>small_mask · disconnected · green_distractor</td><td class="num">7</td></tr>
+        </table>
+        <p class="small" style="margin-top:10px">Нийт <b>248</b> зураг «needs_review» болсон. Цаг хугацааны flag-тай 12 зургийг шалгахад бүгд зөв байсан: хурдан хөдөлгөөнөөс үүдсэн худал дохио. Иймээс эдгээрийг review-ийн дараалалд сүүлд тавьсан.</p>
+      </div>
+      <div>
+        <figure class="fig" style="height:auto"><img src="assets/lab4/bg02_fixed.jpg" alt="bg02 засвар: нөмрөг зөв, тааз ороогүй" style="max-height:330px"><figcaption>bg02 засварын дараа: шар-ногоон тааз mask-д ороогүй</figcaption></figure>
+        <div class="callout warn" style="margin-top:10px"><b>Олдсон алдаа:</b> bg02-ийн шар-ногоон тааз 3 mask-д нөмрөг болж орсон байсан. Зөвхөн энэ орчинд H ≥ 45 босго тавьж, 76 зургийг дахин annotate хийсэн.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">5 · Хүний хяналт</div>
+  <h2>1,060 mask бүрийг хүн шалгасан</h2>
+  <div class="content">
+    <div class="cols" style="align-items:start">
+      <div>
+        <p style="margin-top:0"><b>Streamlit</b> дээр review хэрэгсэл хийсэн:</p>
+        <ul class="small">
+          <li>Эх зураг, mask болон overlay-г зэрэгцүүлж харуулна.</li>
+          <li><b>Approve</b> · <b>Reject</b> · <b>Brush</b> (дарж будах/арилгах) · <b>Prompt points</b> (цэг нэмээд SAM-ийг дахин ажиллуулах).</li>
+          <li>Засвар хийхээс өмнө хуучин mask-ийн нөөц хувийг хадгална. Үйлдэл бүрийг хянагчийн нэр, цагтай log-д бичнэ.</li>
+          <li>Дараалал: эхлээд val/test, дараа нь хүнд flag-тай, хамгийн сүүлд цаг хугацааны flag-тай зураг.</li>
+          <li>«human_approved» гэсэн тэмдэглэгээг <b>зөвхөн хүн</b> тавина. Код өөрөө хэзээ ч тавихгүй.</li>
+        </ul>
+      </div>
+      <div>
+        <figure class="fig" style="height:auto"><img src="assets/lab4/annotation_status.png" alt="Annotation статус: 1060 human_approved"></figure>
+        <div class="callout" style="margin-top:12px">Validation-ий эцсийн дүгнэлт: <b>«VALID and fully human-verified»</b>. 11 шалгалт бүгд PASS: хосолсон эсэх, хэмжээ, 0/255 утга, split хоорондын давхардал, leakage, negative mask гэх мэт.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">6 · Train / Val / Test хуваалт</div>
+  <h2>Орчноор нь хуваасан: test орчин сургалтад огт ороогүй</h2>
+  <div class="content">
+    <div class="cols wide-left">
+      <figure class="fig"><img src="assets/lab4/images_per_background.png" alt="Орчин бүрийн зургийн тоо, split-ээр өнгөлсөн"></figure>
+      <div>
+        <table class="t">
+          <tr><th>Split</th><th class="num">Зураг</th><th>Орчин</th></tr>
+          <tr><td><b style="color:#257de0">train</b></td><td class="num">742 (70%)</td><td>bg02, 04, 05, 07, 08, 09, <b>11</b>, 12</td></tr>
+          <tr><td><b style="color:#c4501a">val</b></td><td class="num">159 (15%)</td><td>bg03, bg10</td></tr>
+          <tr><td><b style="color:#0f8a5f">test</b></td><td class="num">159 (15%)</td><td>bg01, bg06</td></tr>
+        </table>
+        <ul class="small" style="margin-top:12px">
+          <li>Санамсаргүй кадраар хуваавал хөрш кадрууд train болон test-д зэрэг орж, <b>leakage</b> үүснэ. Иймээс орчноор нь бүлэглэн хуваасан.</li>
+          <li>bg11 (demo анги) болон бараг ижил bg12-ийг <b>хамтад нь</b> train-д оруулсан.</li>
+          <li>Test-ийн үр дүн нь <b>шинэ орчинд</b> загвар хэр ажиллахыг хэмжинэ.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">7 · Загвар</div>
+  <h2>U-Net + MobileNetV2 encoder</h2>
+  <div class="content">
+    <div class="unet" aria-label="U-Net бүтэц">
+      <div class="blk enc" style="height:220px">½</div>
+      <div class="blk enc" style="height:176px">¼</div>
+      <div class="blk enc" style="height:132px">⅛</div>
+      <div class="blk enc" style="height:92px">1/16</div>
+      <div class="blk mid" style="height:56px">1/32</div>
+      <div class="gap"></div>
+      <div class="blk dec" style="height:92px">1/16</div>
+      <div class="blk dec" style="height:132px">⅛</div>
+      <div class="blk dec" style="height:176px">¼</div>
+      <div class="blk dec" style="height:220px">½</div>
+      <div class="blk out" style="height:240px">1×1</div>
+    </div>
+    <div class="unet-legend"><span><i style="background:#257de0"></i>Encoder: MobileNetV2 (ImageNet урьдчилан сургасан)</span><span><i style="background:#5a9be6"></i>Decoder: upsample + skip connection</span><span><i style="background:#0f8a5f"></i>1 суваг, sigmoid → P(нөмрөг)</span></div>
+    <div class="cols three" style="margin-top:20px;align-items:start">
+      <div class="callout"><b>Skip connection</b><br>Encoder-ийн нарийн нягтаршилтай онцлогийг decoder руу шууд дамжуулна. Ингэснээр нөмрөгийн ирмэг нарийн гардаг.</div>
+      <div class="callout"><b>Яагаад MobileNetV2 вэ?</b><br>Нийт 6.63M параметртэй тул laptop-ийн CPU дээр бодит цагт ажиллахуйц хөнгөн.</div>
+      <div class="callout"><b>Transfer learning</b><br>Зөвхөн ~750 сургалтын зураг байгаа тул ImageNet жин ашиглахгүй бол загвар хэт тааруулагдана (overfit).</div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">8 · Сургалт (Google Colab, T4 GPU)</div>
+  <h2>Augmentation зөвхөн train-д, загварыг val-аар сонгоно</h2>
+  <div class="content">
+    <div class="cols wide-left">
+      <figure class="fig"><img src="assets/lab4/aug_preview.png" alt="Augmentation хийсэн сургалтын жишээ ба mask"><figcaption>Augmentation хийсэн сургалтын жишээ (дээр) болон mask (доор)</figcaption></figure>
+      <table class="t small">
+        <tr><td>Loss</td><td>BCE + Dice</td></tr>
+        <tr><td>Optimizer</td><td>AdamW, lr 1e-3, wd 1e-4</td></tr>
+        <tr><td>Schedule</td><td>OneCycle, 40 epoch, batch 16, AMP</td></tr>
+        <tr><td>Crop</td><td>Санамсаргүй 384×384 (scale 0.2–1). Хэвтээ webcam кадрт ч тохирно.</td></tr>
+        <tr><td>Augment</td><td>Flip, ±15° эргэлт, гэрэл/контраст/ханалт, hue ±0.02, blur</td></tr>
+        <tr><td>Сонголт</td><td>Хамгийн сайн epoch болон босгыг (<b>0.65</b>) <b>val</b>-аар сонгоно. Test-ийг хамгийн сүүлд нэг удаа ашиглана.</td></tr>
+        <tr><td>Экспорт</td><td>ONNX (opset 17, оролтын хэмжээ динамик)</td></tr>
+      </table>
+    </div>
+    <p class="small muted" style="margin:8px 0 0">Hue-г маш бага өөрчилсөн, учир нь нөмрөг ногоон хэвээр байх ёстой. Харин гэрэлтэлт өрөө бүрт их ялгаатай тул түүнийг их өөрчилсөн.</p>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">9 · Үр дүн</div>
+  <h2>Шинэ орчинд (test) IoU 0.990</h2>
+  <div class="content">
+    <div class="kpis">
+      <div class="kpi"><div class="v">0.990</div><div class="l">Test IoU<br>(bg01, bg06, сургалтад ороогүй)</div></div>
+      <div class="kpi"><div class="v">0.995</div><div class="l">Test Dice</div></div>
+      <div class="kpi"><div class="v">0.989</div><div class="l">Val IoU (bg03, bg10)</div></div>
+      <div class="kpi"><div class="v">0.0%</div><div class="l">Нөмрөггүй зураг дээрх<br>буруу илрүүлэлт (test)</div></div>
+    </div>
+    <div class="cols" style="align-items:start">
+      <table class="t">
+        <tr><th>Орчин</th><th>Split</th><th class="num">Дундаж IoU</th><th class="num">Хамгийн бага</th><th class="num">Зураг</th></tr>
+        <tr><td>bg01</td><td>test</td><td class="num">0.991</td><td class="num">0.973</td><td class="num">74</td></tr>
+        <tr><td>bg06</td><td>test</td><td class="num">0.984</td><td class="num">0.969</td><td class="num">83</td></tr>
+        <tr><td>bg03</td><td>val</td><td class="num">0.983</td><td class="num">0.952</td><td class="num">81</td></tr>
+        <tr><td>bg10</td><td>val</td><td class="num">0.988</td><td class="num">0.972</td><td class="num">76</td></tr>
+      </table>
+      <div class="small">
+        <p style="margin-top:0"><b>IoU</b> = огтлолцол / нэгдэл. Загварын mask болон хүний баталгаажуулсан mask хэр давхцаж байгааг хэмжинэ.</p>
+        <p class="muted">Эдгээр тоог экспортолсон ONNX загвараар энэ laptop дээр хэмжсэн: босоо 720×1280 зургийг 352 өргөнтэй болгож, босгыг 0.65 гэж авсан. Colab-ын тоонуудтай бага зэрэг зөрж болно. Хүснэгтэд зураг бүрийн IoU-ийн дундаж, дээрх картад нийт пикселээр тооцсон IoU-г харуулсан.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">9 · Үр дүн · Test таамаглал</div>
+  <h2>Хэзээ ч харж байгаагүй орчин дээр</h2>
+  <div class="content">
+    <figure class="fig full"><img src="assets/lab4/test_predictions.jpg" alt="Test зурагнууд: эх зураг, хүний mask, загварын таамаглал"><figcaption>Гурвалсан зураг бүр: эх зураг · хүний баталгаажуулсан mask · U-Net таамаглал (ягаан)</figcaption></figure>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">10 · U-Net vs HSV</div>
+  <h2>Шударга харьцуулалт: хэцүү орчинд ялгаа гардаг</h2>
+  <div class="content">
+    <div class="cols wide-right" style="align-items:start">
+      <div>
+        <div class="chart">
+          <div class="ctitle">Алдаатай пиксел (1 − IoU), %. Бага байх тусам сайн</div>
+          <div class="legend"><span><i style="background:#257de0"></i>U-Net</span><span><i style="background:#f47230"></i>HSV босго</span></div>
+          <div id="cmpchart"></div>
+          <div class="axisnote">Train-ийн мөрийг санамсаргүй сонгосон 150 зургаар тооцсон. Энэ орчныг загвар сургалтад харсан тул ерөнхийлөх чадварыг хэмжихгүй, харин хэцүү орчныг харуулна.</div>
+        </div>
+        <p class="small" style="margin-top:12px">Test орчинд ногоон өнгийн саад байхгүй тул HSV ч сайн ажилладаг. <b>Ялгаа хэцүү орчинд гардаг:</b> проекторын гэрэл, ногоон тааз.</p>
+      </div>
+      <figure class="fig"><img src="assets/lab4/hsv_vs_unet.jpg" alt="bg11 болон bg02 дээр HSV ба U-Net харьцуулалт"><figcaption>bg11: HSV проекторын цэнхэр хэсгийг алдсан (0.951), U-Net 0.987 · bg02: HSV таазанд толбо үлдээсэн</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">11 · Бодит цагийн demo</div>
+  <h2>Webcam дээрх ажиллах дараалал</h2>
+  <div class="content">
+    <div class="flow compact">
+      <div class="step"><div class="n">0</div><div class="t">Дэвсгэр</div><div class="d">Эхэнд 30 кадрын пиксел бүрийн медиан (хүн кадраас гарсан үед)</div></div><div class="arrow">→</div>
+      <div class="step"><div class="n">1</div><div class="t">U-Net (ONNX)</div><div class="d">384 өргөнтэй оролт, CPU, 4 thread</div></div><div class="arrow">→</div>
+      <div class="step"><div class="n">2</div><div class="t">EMA</div><div class="d">Кадр хоорондын анивчилтыг зөөлрүүлнэ</div></div><div class="arrow">→</div>
+      <div class="step"><div class="n">3</div><div class="t">Босго + морфологи</div><div class="d">0.65, open/close</div></div><div class="arrow">→</div>
+      <div class="step"><div class="n">4</div><div class="t">Ирмэг цэвэрлэх</div><div class="d">Mask-ийн орчмын нарийн зурвас доторх ногоон пикселийг нэмнэ</div></div><div class="arrow">→</div>
+      <div class="step"><div class="n">5</div><div class="t">Нийлүүлэх</div><div class="d">Гадагш зөөлрүүлсэн alpha: кадр·(1−α) + дэвсгэр·α</div></div>
+    </div>
+    <figure class="fig full" style="margin-top:12px"><img src="assets/lab4/demo_strip.jpg" alt="Demo үр дүн: нөмрөг дэвсгэрээр солигдсон 5 кадр"><figcaption>Test орчин (bg06), энэ бичлэгт дэвсгэр болгож өөр байрлалаас авсан still зургийг ашигласан тул хаалга бага зэрэг зөрж харагдана. Webcam дээр дэвсгэрийг яг тэр байрлалаас авдаг.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">11 · Demo · Сайжруулалт</div>
+  <h2>Ногоон хүрээ ба хурд</h2>
+  <div class="content">
+    <div class="cols" style="align-items:start">
+      <div>
+        <p style="margin-top:0"><b>Асуудал:</b> нөмрөгийн ирмэгт нимгэн ногоон зураас үлдэж байсан. Шалтгаан нь хоёр:</p>
+        <ul class="small">
+          <li>Ирмэгийг зөөлрүүлэх blur нь дотогш ордог тул ирмэгийн пиксел хагас тунгалаг харагдана.<br>→ <b>Зөөлрүүлэлтийг зөвхөн гадагш</b> чиглүүлсэн.</li>
+          <li>Нөмрөгийн бараан зах болон хөдөлгөөний бүдгэрэлтийг загвар бүрэн хамардаггүй.<br>→ <b>Ирмэг цэвэрлэх:</b> U-Net-ийн mask-ийн хажууд (өргөний 3%) байгаа ногоон пикселийг нэмнэ. Хаана солихыг U-Net шийдэж, өнгө зөвхөн ирмэгийг цэвэрлэнэ.</li>
+        </ul>
+        <p class="small"><b>Товчлуурууд:</b> <span class="kbd">B</span> дэвсгэр дахин авах · <span class="kbd">M</span> эффект/mask/зэрэгцүүлэх · <span class="kbd">H</span> U-Net ↔ HSV · <span class="kbd">E</span> ирмэг цэвэрлэх · <span class="kbd">+</span>/<span class="kbd">−</span> босго</p>
+      </div>
+      <div>
+        <table class="t">
+          <tr><th>Тохиргоо (1280×720, CPU)</th><th class="num">FPS</th></tr>
+          <tr><td>Эхний хувилбар, 512 өргөн</td><td class="num">8.6</td></tr>
+          <tr><td>Mask боловсруулалтыг 640 өргөнд хийсэн</td><td class="num">10.8</td></tr>
+          <tr class="best"><td>+ загварын оролт 384 өргөн (үндсэн тохиргоо)</td><td class="num">16.0</td></tr>
+        </table>
+        <p class="small muted" style="margin-top:10px">384, 512, 640 оролтын mask-ийг харьцуулахад чанарын ялгаа бараг харагдаагүй. Thread 4 нь 8-аас хурдан байсан. Хэмжилтийг laptop-ийн CPU дээр, 1280×720 видео файлаар хийсэн.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">12 · Дүгнэлт</div>
+  <h2>Сул тал ба цаашид</h2>
+  <div class="content">
+    <div class="cols" style="align-items:start">
+      <div><b class="hl">Хийж чадсан</b>
+        <ul class="small">
+          <li>Бүх алхмыг дахин ажиллуулах боломжтой dataset pipeline (seed 42, лог, тайлан).</li>
+          <li>1,060 / 1,060 mask хүнээр баталгаажсан, leakage-гүй хуваалт.</li>
+          <li>Шинэ орчинд IoU 0.990, CPU дээр бодит цагт ~16 FPS.</li>
+          <li>HSV-тэй шударга харьцуулалт хийж, давуу тал хаана гардгийг харуулсан.</li>
+        </ul>
+      </div>
+      <div><b style="color:var(--series-2)">Хязгаарлалт</b>
+        <ul class="small">
+          <li>Нийт 6 минутын бичлэг, 2 хүн, 12 орчин. Кадрууд хоорондоо төстэй.</li>
+          <li>Ердөө 12 negative зураг. Бичлэгт хоосон кадр байгаагүй.</li>
+          <li>Mask-ийг SAM 2-оор гаргаж хүн шалгасан тул «ground truth» нь SAM-ийн хэв маягийг агуулна.</li>
+          <li>Камер хөдөлгөөнгүй байх ёстой. Маш хурдан хөдөлгөөнд ирмэг үлддэг.</li>
+        </ul>
+        <b class="hl">Цаашид</b>
+        <ul class="small"><li>Илүү олон орчин, хүн, хоосон бичлэг цуглуулах.</li><li>Хугацааны мэдээлэл ашигладаг загвар турших, GPU/NPU дээр ажиллуулах.</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">Ашигласан технологи</div>
+  <h2>Хэрэгсэл ба эх код</h2>
+  <div class="content">
+    <div class="cols" style="align-items:start">
+      <div>
+        <p style="margin-top:0"><b>Өгөгдөл:</b></p>
+        <div class="tags"><span class="tag">OpenCV</span><span class="tag">SSIM</span><span class="tag">pHash</span><span class="tag">Farthest-point sampling</span><span class="tag">SAM 2.1 (CPU)</span><span class="tag">Streamlit</span><span class="tag">pandas</span></div>
+        <p><b>Сургалт:</b></p>
+        <div class="tags"><span class="tag">PyTorch</span><span class="tag">segmentation-models-pytorch</span><span class="tag">torchvision v2</span><span class="tag">Google Colab T4</span></div>
+        <p><b>Demo:</b></p>
+        <div class="tags"><span class="tag">ONNX Runtime (CPU)</span><span class="tag">OpenCV GUI</span><span class="tag">NumPy</span></div>
+      </div>
+      <div>
+        <table class="t small">
+          <tr><td><code>run_pipeline.py</code></td><td>audit → кадр → шүүлт → annotation → split → validation → тайлан</td></tr>
+          <tr><td><code>scripts/review_annotations.py</code></td><td>Streamlit review хэрэгсэл</td></tr>
+          <tr><td><code>notebooks/train_unet_colab.ipynb</code></td><td>U-Net сургалт, үнэлгээ, ONNX экспорт</td></tr>
+          <tr><td><code>demo/invisibility_cloak.py</code></td><td>webcam demo</td></tr>
+        </table>
+        <p class="small" style="margin-top:12px">Эх код: <a href="https://github.com/Boldowen/computervision/tree/main/labs/lab4">github.com/Boldowen/computervision/labs/lab4</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div></div>
+
+<button class="navbtn prev" aria-label="Өмнөх слайд">‹</button>
+<button class="navbtn next" aria-label="Дараах слайд">›</button>
+<div class="overview" aria-label="Бүх слайд"></div>
+<div class="lightbox"><img alt=""></div>
+<div class="help">← → шилжих · F бүтэн дэлгэц · O бүх слайд</div>
+
+<script>
+// 1 - IoU (%) measured locally with outputs/cloak_unet.onnx (threshold 0.65, input width 352)
+(function () {
+  const data = [
+    ["Test", "bg01, bg06 · 159 зураг", 0.96, 1.24],
+    ["Val", "bg03, bg10 · 159 зураг", 1.14, 1.41],
+    ["Train (150)", "bg02, bg11 г.м. хэцүү орчин", 1.74, 4.49],
+  ];
+  const max = 5;
+  document.getElementById("cmpchart").innerHTML = data.map(([g, s, u, h]) => `
+    <div class="group">
+      <div class="gl">${g}<small>${s}</small></div>
+      <div class="bars">
+        <div class="row" title="${g}: U-Net ${u.toFixed(2)}%"><div class="bar" style="width:${(u / max) * 80}%;background:#257de0"></div><span class="val">${u.toFixed(2)}%</span></div>
+        <div class="row" title="${g}: HSV ${h.toFixed(2)}%"><div class="bar" style="width:${(h / max) * 80}%;background:#f47230"></div><span class="val">${h.toFixed(2)}%</span></div>
+      </div>
+    </div>`).join("");
+})();
+</script>
+<script src="assets/deck.js"></script>
+</body>
+</html>

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 3 — Зураг дээрх мөнгөн дүнг тоолох</title>
+<link rel="stylesheet" href="assets/deck.css">
+</head>
+<body class="deck-body">
+<div class="topbar">
+  <a class="home-link" href="index.html">← Лабууд</a>
+  <span class="deck-title">Lab 3 · Зураг дээрх мөнгөн дүнг тоолох</span>
+  <span class="spacer"></span>
+  <span class="counter">1 / 1</span>
+  <button data-act="overview" title="Бүх слайд (O)">Бүх слайд</button>
+  <button data-act="fullscreen" title="Бүтэн дэлгэц (F)">⛶</button>
+</div>
+<div class="progress"></div>
+
+<div class="stage-wrap"><div class="stage">
+
+<!-- 1 -->
+<section class="slide title-slide">
+  <div class="left">
+    <div class="kicker">ICSI265 · Lab 3</div>
+    <h1>Зураг дээрх мөнгөн дүнг тоолох</h1>
+    <p class="lead">Монгол зоос болон дэвсгэртийг <b>сургалтгүйгээр</b>, зөвхөн сонгодог компьютерийн харааны аргаар таньж, нийт дүнг тооцоолно.</p>
+    <div class="tags">
+      <span class="tag">Otsu сегментаци</span><span class="tag">Морфологи</span><span class="tag">SIFT</span>
+      <span class="tag">Lowe ratio test</span><span class="tag">RANSAC</span><span class="tag">Homography</span><span class="tag">Lab өнгө</span>
+    </div>
+    <p class="small muted" style="margin-top:14px">Python · OpenCV · NumPy &nbsp;|&nbsp; <code>money.py</code> (~290 мөр)</p>
+  </div>
+  <div class="right" style="background-image:url('assets/lab3/result_holimog_turshilt.jpg')"></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Даалгавар</div>
+  <h2>Оролт: зоос, дэвсгэрт холилдсон зураг</h2>
+  <p class="sub">Зураг өгөхөд доторх мөнгийг тус бүрд нь таньж, нийт дүнг төгрөгөөр гаргана.</p>
+  <div class="content">
+    <figure class="fig full"><img src="assets/lab3/inputs.jpg" alt="Зоос, дэвсгэрт, холимог гурван оролтын зураг"></figure>
+    <div class="cols three" style="flex:none;margin-top:14px">
+      <div class="callout"><b>Зоос:</b> 20, 50, 100, 200, 500₮. Нүүр болон ар тал аль аль нь байж болно.</div>
+      <div class="callout"><b>Дэвсгэрт:</b> 1–20,000₮. Эргэсэн, налсан, давхарласан, өөр өнгийн дэвсгэр дээр байж болно.</div>
+      <div class="callout"><b>Хязгаарлалт:</b> neural network сургахгүй. Зөвхөн жишиг зураг ба геометр ашиглана.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Ерөнхий бүтэц</div>
+  <h2>Хоёр тусдаа шугам, нэг нийлбэр</h2>
+  <p class="sub">Зоос дугуй тул хэлбэрээр нь салгаж болно. Дэвсгэрт олон янзын дэвсгэр дээр байдаг тул сегментацигүйгээр онцлог цэгээр шууд хайна.</p>
+  <div class="content" style="justify-content:center">
+    <div class="lane"><div class="who">Дэвсгэрт</div>
+      <div class="flow compact">
+        <div class="step"><div class="n">1</div><div class="t">SIFT онцлог цэг</div><div class="d">Зураг бүх цэгийг 22 жишигтэй тааруулна</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">2</div><div class="t">RANSAC homography</div><div class="d">Дэвсгэртийн 4 буланг олно</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">3</div><div class="t">Warp + өнгө</div><div class="d">Lab a,b торын корреляци ≥ 0.55</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">4</div><div class="t">Давтах</div><div class="d">Олдсон хэсгийн цэгийг хасаад дахин хайна</div></div>
+      </div>
+    </div>
+    <div class="lane"><div class="who">Зоос</div>
+      <div class="flow compact">
+        <div class="step"><div class="n">1</div><div class="t">Otsu босго</div><div class="d">Саарал → blur → автомат босго</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">2</div><div class="t">Морфологи + контур</div><div class="d">Close/Open, convex hull, дугуй шүүлтүүр</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">3</div><div class="t">Хэвийн болгох</div><div class="d">256×256, CLAHE, дугуй маск</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">4</div><div class="t">SIFT + RANSAC</div><div class="d">Similarity хувиргалт, ≥ 10 inlier</div></div>
+      </div>
+    </div>
+    <div class="flow" style="margin-top:14px">
+      <div class="step" style="text-align:center;background:var(--accent-soft);border-color:#bcd5f5">
+        <div class="t">Нийт дүн = Σ дэвсгэрт + Σ зоос</div>
+        <div class="d">Дэвсгэрт дотор байгаа «дугуй хээ»-г зоос гэж тоолохгүй. Ар тал нь харагдаж буй зоосны үнэ тодорхойгүй тул нийлбэрт оруулахгүй.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Мэдлэгийн сан</div>
+  <h2>Жишиг зургууд (templates)</h2>
+  <div class="content">
+    <div class="cols wide-left">
+      <figure class="fig"><img src="assets/lab3/templates.jpg" alt="Дэвсгэртийн нүүр талууд болон зоосны жишиг зургууд"></figure>
+      <div>
+        <ul>
+          <li><b>22 дэвсгэрт:</b> 11 төрлийн дэвсгэрт бүрийн нүүр болон ар тал.</li>
+          <li><b>10 зоос:</b> 5 төрлийн зоос бүрийн нүүр болон ар тал.</li>
+          <li>Файлын нэр нь үнийг заана: <code>20000_nuur.jpg</code>, <code>0_ar200.jpg</code>.</li>
+          <li>Үнэ <code>0</code> бол «ар тал» гэсэн үг. Ар тал дээр үнэ бичигдээгүй, бүгд ижил сүлдтэй тул үнийг нь ялгах боломжгүй.</li>
+          <li>Шинэ мөнгө нэмэхийн тулд зөвхөн зураг нэмэхэд хангалттай, код өөрчлөх шаардлагагүй.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Зоос · 1-р алхам</div>
+  <h2>Сегментаци: Otsu → морфологи → дугуй шүүлтүүр</h2>
+  <div class="content">
+    <div class="cols wide-left">
+      <figure class="fig"><img src="assets/lab3/coin_steps.jpg" alt="Зоос сегментацын 5 алхам"></figure>
+      <div>
+        <ul>
+          <li><b>Otsu:</b> ангиллын дотоод дисперсийг хамгийн бага болгох босгыг автоматаар олно. Энэ зурагт T = 140 гарсан.</li>
+          <li><b>Close ×2 → Open:</b> гялбаанаас үүссэн нүхийг дүүргэж, жижиг толбыг арилгана.</li>
+          <li><b>Convex hull:</b> контурын хонхор хэсгийг тэгшилнэ.</li>
+          <li><b>Дугуй хэлбэр</b> = 4π·A / P² ≥ 0.8. Төгс тойрог 1 гарна.</li>
+          <li>Талбай нь зургийн 0.2%-иас бага бол хаяна.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Онол</div>
+  <h2>SIFT, Lowe ratio test, RANSAC</h2>
+  <div class="content">
+    <div class="cols three" style="align-items:start">
+      <div class="callout"><b>SIFT</b> (Scale-Invariant Feature Transform)<br>DoG пирамидаас онцлог цэгийг олж, түүний орчныг градиентийн чиглэлийн 128 хэмжээст гистограммаар илэрхийлнэ. Хэмжээ болон эргэлтэд үл хамаарна.</div>
+      <div class="callout"><b>Lowe ratio test</b><br>Цэг бүрийн хамгийн ойр 2 хөршийг олоод d₁ &lt; 0.75·d₂ нөхцөлийг шалгана. Ингэснээр хоёрдмол утгатай (давтагдсан хээ) тааруулалтыг хаяна.</div>
+      <div class="callout"><b>RANSAC</b><br>Санамсаргүй цөөн хосоор загвар (similarity эсвэл homography) тооцоолоод, түүнтэй нийцэх <i>inlier</i>-ийг тоолно. Хамгийн олон inlier-тэй загварыг сонгоно. Буруу тааруулалтад тэсвэртэй.</div>
+    </div>
+    <table class="t" style="margin-top:26px">
+      <tr><th></th><th>Зоос</th><th>Дэвсгэрт</th></tr>
+      <tr><td>Геометр загвар</td><td><code>estimateAffinePartial2D</code>: эргэлт, хэмжээ, шилжилт (4 зэрэг)</td><td><code>findHomography</code>: перспектив, 8 зэрэг</td></tr>
+      <tr><td>Яагаад</td><td>Зоос хавтгай, дугуй тул зөвхөн эргэнэ, томорно</td><td>Дэвсгэрт налж, хазайж харагдана</td></tr>
+      <tr><td>Босго</td><td>≥ 10 inlier, reproj 5 px</td><td>≥ 12 inlier, reproj 4 px, дөрвөн өнцөгтийн хэлбэр шалгана</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Зоос · 2-р алхам</div>
+  <h2>Таних: SIFT тааруулалт + RANSAC</h2>
+  <div class="content">
+    <div class="cols wide-left">
+      <figure class="fig"><img src="assets/lab3/coin_sift.jpg" alt="Олдсон зоос ба 200 төгрөгийн жишиг хоорондын SIFT тааруулалт"></figure>
+      <div>
+        <ul>
+          <li>Зоос бүрийг тайрч <b>256×256</b> болгоно. Дараа нь <b>CLAHE</b>-аар гэрлийн ялгааг тэгшилж, дугуй маскаар гаднах дэвсгэрийг хасна.</li>
+          <li>Ижил боловсруулалтыг хийсэн 10 жишиг бүртэй тааруулна.</li>
+          <li>Хамгийн олон RANSAC inlier-тэй жишиг ялна. Энэ жишээнд 200₮ зоос <b>82 inlier</b> авсан.</li>
+          <li>Inlier 10-аас бага бол «?» гэж тэмдэглээд тоолохгүй.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Дэвсгэрт · 1-р алхам</div>
+  <h2>Байрлал: SIFT + RANSAC homography</h2>
+  <div class="content">
+    <figure class="fig full"><img src="assets/lab3/note_homography.jpg" alt="20000 төгрөгийн жишгийг зураг дээрх дэвсгэрттэй тааруулж 4 буланг олсон нь"></figure>
+    <p class="small" style="margin:10px 0 0">Сегментаци хийх шаардлагагүй тул дэвсгэрийн өнгө, эргэлт, налалт нөлөөлөхгүй. Олдсон дөрвөн өнцөгт <b>гүдгэр</b> байх ёстой. Мөн талбай нь зургийн 0.4%–120%, эсрэг талуудын харьцаа 0.5–2, өргөн/өндрийн харьцаа жишигтэй ойролцоо байх ёстой. Эдгээр нөхцөлийг хангаагүй бол хаяна.</p>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Дэвсгэрт · Асуудал</div>
+  <h2>Олон дэвсгэрт ижил хөрөгтэй</h2>
+  <p class="sub">500-аас 20,000₮ хүртэлх дэвсгэртүүд Чингис хааны ижил хөрөгтэй. Тиймээс SIFT цэгүүд нь хэд хэдэн дэвсгэрттэй зэрэг тохирч болно.</p>
+  <div class="content">
+    <figure class="fig full"><img src="assets/lab3/same_portrait.jpg" alt="1000, 5000, 10000, 20000 төгрөгийн дэвсгэрт ижил хөрөгтэй"></figure>
+    <div class="callout warn" style="margin-top:12px"><b>Шийдэл:</b> SIFT-ээр зөвхөн байрлал олно. Үнийг ялгахдаа <b>өнгөний тархалтыг</b> нэмж шалгана: дэвсгэрт бүр өөрийн гэсэн өнгөтэй.</div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Дэвсгэрт · 2-р алхам</div>
+  <h2>Үнэ ялгах: Lab өнгөний торын корреляци</h2>
+  <div class="content">
+    <div class="cols wide-left">
+      <figure class="fig"><img src="assets/lab3/note_color.jpg" alt="Тэгшилсэн хэсэг ба жишгийн Lab өнгөний 24×12 тор"></figure>
+      <div>
+        <ul class="small" style="margin-top:0">
+          <li>Олдсон хэсгийг homography⁻¹-ээр жишгийн хэмжээнд <b>тэгшилнэ (warp)</b>.</li>
+          <li>Lab өнгөний орон зайд хөрвүүлээд <b>L (гэрэлтэлт)-ийг хаяна</b>. Ингэснээр гэрэлтүүлгийн ялгаа нөлөөлөхгүй.</li>
+          <li>a, b сувгийг 24×12 торд дундажлаад Pearson корреляцийг тооцоолно.</li>
+        </ul>
+        <div class="chart" style="margin-top:8px">
+          <div class="ctitle">Ижил хэсгийн нүүр талын жишиг бүртэй корреляци</div>
+          <div class="axisnote" style="margin:0 0 6px">Тасархай шугам = босго 0.55. Оноо = inlier × корреляци</div>
+          <div id="colchart"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Дэвсгэрт · 3-р алхам</div>
+  <h2>Олон ширхэг, давхцал</h2>
+  <div class="content">
+    <div class="cols wide-right">
+      <div>
+        <ol style="padding-left:22px">
+          <li>Бүх жишигтэй тааруулалтыг <b>нэг удаа</b> тооцоолно.</li>
+          <li>Хамгийн өндөр оноотой (inlier × өнгө) дэвсгэртийг сонгоно.</li>
+          <li>Тэр дөрвөн өнцөгт доторх SIFT цэгүүдийг <b>«үхсэн»</b> гэж тэмдэглэнэ.</li>
+          <li>Үлдсэн цэгүүдээр дахин хайна. Шинэ дэвсгэрт олдохгүй болтол давтана.</li>
+        </ol>
+        <div class="callout" style="margin-top:12px">Ингэснээр <b>ижил төрлийн хэд хэдэн</b> дэвсгэрт, мөн <b>давхарласан</b> дэвсгэртийг тус тусад нь олно. Баруун доод буланд давхарласан 1,000 ба 10,000₮-ийг тусад нь олсныг харж болно.</div>
+      </div>
+      <figure class="fig"><img src="assets/lab3/result_devsgert_turshilt.jpg" alt="5 дэвсгэрт олдсон үр дүн, давхарласан хоёр дэвсгэрт"></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Үр дүн · Зоос</div>
+  <h2>Зоос: нүүр тал таних, ар талыг ялгах</h2>
+  <div class="content">
+    <div class="cols wide-right">
+      <figure class="fig"><img src="assets/lab3/result_zoos_1994.jpg" alt="10 зоос: 5 нүүр, 5 ар тал. Нийт 870"><figcaption>10 зоос: 5 нүүр тал (20+50+100+200+500) = <b>870₮</b>. 5 ар тал «ar tal».</figcaption></figure>
+      <figure class="fig"><img src="assets/lab3/result_zoos_turshilt.jpg" alt="10 зоос, нийт 1490"><figcaption>10 зоос: 8-ыг үнээр нь таньсан = <b>1,490₮</b>. 2 зоос ар талаараа байгаа тул тоолоогүй.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Үр дүн · Холимог</div>
+  <h2>Дэвсгэрт ба зоос нэг зурагт</h2>
+  <div class="content">
+    <div class="cols">
+      <figure class="fig"><img src="assets/lab3/result_holimog_turshilt.jpg" alt="3 дэвсгэрт, 5 зоос, нийт 30970"><figcaption>3 дэвсгэрт (20,000 + 10,000 + 100) + 5 зоос (500 + 200 + 100 + 50 + 20) = <b>30,970₮</b></figcaption></figure>
+      <figure class="fig"><img src="assets/lab3/result_devsgert_turshilt.jpg" alt="5 дэвсгэрт, нийт 32100"><figcaption>Бараан дэвсгэр, эргэсэн, давхарласан 5 дэвсгэрт = <b>32,100₮</b></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Үр дүн · Бодит зураг</div>
+  <h2>Мэдээний сайтын зураг дээр</h2>
+  <div class="content">
+    <div class="cols">
+      <figure class="fig"><img src="assets/lab3/result_news_20000_x4.jpg" alt="4 ширхэг 20000 дэвсгэрт, нүүр ба ар"><figcaption>4 × 20,000₮ (2 нүүр, 2 ар тал) = <b>80,000₮</b></figcaption></figure>
+      <figure class="fig"><img src="assets/lab3/result_news_20000_dollar.jpg" alt="Долларын дэвсгэр дээрх 20000 төгрөг"><figcaption>Долларыг жишигт оруулаагүй тул тоолоогүй. Дээд талын 20,000₮-ийг олсон боловч доор нь бараг далдлагдсан дэвсгэртүүдийг <b>олоогүй</b>.</figcaption></figure>
+    </div>
+    <p class="small muted" style="margin:8px 0 0">Зургийн эх сурвалж: news.mn</p>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Дүгнэлт</div>
+  <h2>Юу ажилласан, юу хязгаартай вэ</h2>
+  <div class="content">
+    <table class="t">
+      <tr><th>Зураг</th><th class="num">Дэвсгэрт</th><th class="num">Зоос</th><th class="num">Нийт дүн</th><th>Тайлбар</th></tr>
+      <tr><td>zoos_1994</td><td class="num">0</td><td class="num">10</td><td class="num">870₮</td><td>5 ар тал тоологдоогүй</td></tr>
+      <tr><td>zoos_turshilt</td><td class="num">0</td><td class="num">10</td><td class="num">1,490₮</td><td>2 ар тал тоологдоогүй</td></tr>
+      <tr><td>devsgert_turshilt</td><td class="num">5</td><td class="num">0</td><td class="num">32,100₮</td><td>давхарласан дэвсгэрт олдсон</td></tr>
+      <tr><td>holimog_turshilt</td><td class="num">3</td><td class="num">5</td><td class="num">30,970₮</td><td>дэвсгэрт + зоос</td></tr>
+      <tr><td>news_20000_x4</td><td class="num">4</td><td class="num">0</td><td class="num">80,000₮</td><td>нүүр + ар тал</td></tr>
+      <tr><td>news_20000_dollar</td><td class="num">1</td><td class="num">0</td><td class="num">20,000₮</td><td>далдлагдсан дэвсгэрт олдоогүй</td></tr>
+    </table>
+    <div class="cols" style="margin-top:18px;align-items:start">
+      <div><b class="hl">Давуу тал</b>
+        <ul class="small"><li>Сургалтын өгөгдөл шаардлагагүй, нэг төрөлд нэг жишиг зураг хангалттай.</li><li>Эргэлт, налалт, дэвсгэрийн өнгөнд тэсвэртэй.</li><li>Шийдвэр бүр тайлбарлагдахуйц (inlier, корреляци).</li></ul></div>
+      <div><b style="color:var(--series-2)">Хязгаарлалт</b>
+        <ul class="small"><li>Зоосны ар талаас үнийг нь тодорхойлох боломжгүй.</li><li>Ихэнх хэсэг нь далдлагдсан дэвсгэрт цөөн цэгтэй тул олдохгүй.</li><li>Зоос сегментаци нь цайвар, жигд дэвсгэр шаарддаг (Otsu).</li></ul></div>
+    </div>
+  </div>
+</section>
+
+</div></div>
+
+<button class="navbtn prev" aria-label="Өмнөх слайд">‹</button>
+<button class="navbtn next" aria-label="Дараах слайд">›</button>
+<div class="overview" aria-label="Бүх слайд"></div>
+<div class="lightbox"><img alt=""></div>
+<div class="help">← → шилжих · F бүтэн дэлгэц · O бүх слайд</div>
+
+<script>
+// colour-correlation chart (values measured by money.py for the 20000 region in devsgert_turshilt.jpg)
+(function () {
+  const data = [["20000", 0.875], ["50", 0.436], ["10000", 0.343], ["1000", 0.099], ["500", 0.087], ["20", 0.019]];
+  const el = document.getElementById("colchart");
+  el.innerHTML = data.map(([k, v]) => `
+    <div class="group" style="grid-template-columns:70px 1fr;margin:5px 0" title="${k}₮ жишиг: корреляци ${v.toFixed(2)}">
+      <div class="gl">${k}₮</div>
+      <div class="bars" style="position:relative">
+        <div class="row"><div class="bar" style="width:${Math.max(v, 0) * 80}%;background:${v >= 0.55 ? "#257de0" : "#b7c3d3"}"></div><span class="val">${v.toFixed(2)}${v >= 0.55 ? " ✓" : ""}</span></div>
+        <div style="position:absolute;top:-4px;bottom:-4px;left:${0.55 * 80}%;border-left:2px dashed #7b8596"></div>
+      </div>
+    </div>`).join("") + `<div class="axisnote">Бусад 5 жишиг ≤ 0. Зөвхөн 20,000₮ босгыг давсан.</div>`;
+})();
+</script>
+<script src="assets/deck.js"></script>
+</body>
+</html>

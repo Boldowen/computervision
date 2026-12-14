@@ -1,0 +1,96 @@
+# Invisibility Cloak dataset pipeline configuration
+# All paths are relative to the project root (this file's directory).
+seed: 42
+
+paths:
+  source_dir: ../Dataset          # original recordings (never modified)
+  raw_videos: raw_videos          # symlinks to originals (no copying: disk is limited)
+  backgrounds: backgrounds
+  candidates: candidates
+  rejected: rejected
+  review: review
+  dataset: dataset
+  metadata: metadata
+  reports: reports
+  pilot: reports/pilot
+
+audit:
+  video_exts: [".mp4", ".mov", ".avi", ".mkv"]
+  image_exts: [".jpg", ".jpeg", ".png"]
+  contact_sheet_frames: 12        # frames per video in the audit contact sheet
+  contact_sheet_thumb_width: 320
+
+extraction:
+  candidate_step: 3            # keep every Nth decoded frame as a candidate (~10 fps at 30 fps)
+  preview_width: 540           # preview size used for QC/diversity (full-res frames are re-extracted later)
+  preview_jpeg_quality: 90
+  thumb_size: [64, 114]        # (w, h) grayscale thumbnail used for SSIM / diversity features
+  fullres_jpeg_quality: 92     # final selected frames are saved at original resolution
+  # rough cloak-colour prior (OpenCV HSV, H in 0..179). ONLY used for QC statistics and
+  # SAM prompt generation, never as the final label.
+  hsv_lower: [38, 70, 20]
+  hsv_upper: [92, 255, 255]
+
+filtering:
+  target_total: 1000           # desired final number of image/mask pairs (incl. negatives)
+  oversample: 1.06             # select slightly more to absorb annotation rejections
+  alloc_equal_weight: 0.5      # quota per video = target * (w/N + (1-w) * duration_share)
+  min_frame_gap: 5             # temporal redundancy: min distance (frames) between two selected frames
+  ssim_dup_threshold: 0.975    # near-duplicate if SSIM(thumbs) >= this vs an already selected frame
+  phash_dup_distance: 2        # cross-video duplicate check: pHash hamming distance <= this
+  blur_rel_threshold: 0.30     # blurry if Laplacian var < this * per-video median ...
+  blur_abs_min: 8.0            # ... and below this absolute floor is always blurry
+  dark_mean_min: 20            # underexposed if mean gray < this
+  bright_mean_max: 240         # overexposed if mean gray > this
+  clip_frac_max: 0.35          # over/underexposed if more than this fraction of pixels is clipped
+  include_still_negatives: true  # cloak-free still photos -> negative samples (empty masks)
+
+segmentation:
+  work_width: 1080             # HSV / prompt / GrabCut computed at this width (half-res), masks upsampled
+  # cloak colour prior, tuned in the pilot: cloak hue p2 >= 39 in every background, while the
+  # bg02 yellow-green ceiling (H 29-36) and classroom walls sit below 38; V lowered to 20 so the
+  # cloak in shadow (bg08 backlit, bg12 dark classroom: V 20-60) is still proposed.
+  hsv_lower: [38, 70, 20]
+  hsv_upper: [92, 255, 255]
+  # per-background overrides (data-driven): in bg02 the cloak hue p2 = 51 while the yellow-green
+  # ceiling reaches H 39, and SAM still pulled ceiling patches into 3 masks -> H >= 45 there only.
+  hsv_overrides:
+    bg02: {hsv_lower: [45, 70, 20]}
+  morph_kernel_frac: 0.006
+  min_component_frac: 0.0012   # ignore green blobs < 0.12% of the image (exit signs ~0.05%); 0.3% lost cloak parts in the pilot
+  box_pad_frac: 0.015
+  n_pos_points: 4
+  n_neg_points: 3
+  neg_hue_exclude: [25, 100]   # negative points only on pixels with hue outside this range ...
+  neg_max_sat: 45              # ... or with low saturation (grey/black jacket, walls)
+  neg_min_dist_frac: 0.03      # negative points at least this far (fraction of image) from the cloak
+  min_island_frac: 0.0008      # post-process: drop islands smaller than this unless colour-supported
+  max_hole_fill_frac: 0.0004   # post-process: fill only holes smaller than this (genuine gaps kept)
+  sam2_checkpoint: models/sam2.1_hiera_small.pt
+  sam2_config: configs/sam2.1/sam2.1_hiera_s.yaml
+  sam2_url: https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_small.pt
+  threads: 8
+  refine_min_uncovered_frac: 0.004  # if colour-prior regions this large are outside the SAM mask,
+                                    # add positive points there and re-run SAM once
+
+qa:                            # automatic suspicious-mask flags -> status needs_review
+  min_iou_hsv: 0.80            # SAM vs colour-prior disagreement
+  max_area_frac: 0.70
+  small_mask_review_frac: 0.012  # cloak < 1.2% of the image (draped/folded/far) is hard: always review
+  min_sam_score: 0.85
+  max_components: 3
+  area_jump_ratio: 1.8         # foreground area changes by this factor vs temporally nearest frame ...
+  area_jump_max_gap_s: 0.8     # ... when that frame is closer than this
+  drift_iou_min: 0.35          # shape IoU vs temporally nearest frame (both downscaled) below this -> drift?
+
+split:
+  ratios: {train: 0.70, val: 0.15, test: 0.15}
+  n_val_backgrounds: 2
+  n_test_backgrounds: 2
+  # bg11 = demonstration classroom (confirmed by the user) -> train, so the model sees the demo room.
+  # bg12 is a classroom recorded 3 min later with the same person; it may be the same room, so it is
+  # kept with bg11 to avoid leakage. Test therefore measures generalisation to UNSEEN corridors/halls.
+  force_train: [bg11, bg12]
+  group_together: [[bg11, bg12]]
+  test_backgrounds: null      # set e.g. [bg03, bg07] to override the automatic choice
+  val_backgrounds: null
