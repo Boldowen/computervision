@@ -21,6 +21,7 @@
     progress.style.width = `${((cur + 1) / slides.length) * 100}%`;
     if (push) history.replaceState(null, "", `#${cur + 1}`);
     overview.querySelectorAll("button").forEach((b, k) => b.classList.toggle("cur", k === cur));
+    document.dispatchEvent(new CustomEvent("slidechange", { detail: { index: cur, slide: slides[cur] } }));
   }
   function scale() {
     const W = 1280, H = 720, pad = 24;
@@ -54,6 +55,8 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest && e.target.closest("input, select, textarea")) return;
+    if (e.target.closest && e.target.closest(".slide button") && (e.key === " " || e.key === "Enter")) return;
     if (lightbox.classList.contains("open")) { if (["Escape", " ", "Enter"].includes(e.key)) lightbox.classList.remove("open"); return; }
     switch (e.key) {
       case "ArrowRight": case "PageDown": case " ": case "Enter": e.preventDefault(); show(cur + 1); break;

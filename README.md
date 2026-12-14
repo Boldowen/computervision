@@ -7,13 +7,14 @@ PowerPoint-ын оронд ашиглах танилцуулгын вэб сай
 | Лаб | Сэдэв | Гол аргууд |
 |---|---|---|
 | [Lab 3](https://boldowen.github.io/computervision/lab3.html) | Зураг дээрх мөнгөн дүнг тоолох (Монгол зоос, дэвсгэрт) | Otsu, морфологи, SIFT, Lowe ratio test, RANSAC homography, Lab өнгөний корреляци |
-| [Lab 4](https://boldowen.github.io/computervision/lab4.html) | Бодит цагийн AI үл үзэгдэх нөмрөг | Өөрсдийн dataset (1,060 зураг), SAM 2.1 annotation, хүний хяналт, U-Net (MobileNetV2), ONNX webcam demo |
+| [Lab 4](https://boldowen.github.io/computervision/lab4.html) | Бодит цагийн AI үл үзэгдэх нөмрөг | Өөрсдийн dataset (1,060 зураг), SAM 2.1 annotation, U-Net (MobileNetV2), ONNX webcam demo |
 
 ## Слайд удирдах
 
 - `←` / `→`, `Space`, эсвэл дэлгэцийн хоёр талын товчоор шилжинэ. Утсан дээр хуруугаараа шудрана.
 - `F` дарвал бүтэн дэлгэц, `O` дарвал бүх слайдын жагсаалт гарна.
 - Зураг дээр дарахад томорно.
+- Lab 4-ийн сүүлийн слайд (`lab4.html#18`) дээр webcam demo browser дотроо шууд ажиллана. Үүнд ONNX Runtime Web ашиглах бөгөөд WebGPU байвал түүгээр, байхгүй бол олон thread-тэй WebAssembly-аар ажиллана. Зураг хаашаа ч илгээгдэхгүй. `coi-sw.js` нь GitHub Pages дээр олон thread ажиллуулах боломж олгодог.
 - Холбоосонд слайдын дугаар ордог тул шууд тухайн слайд руу орох боломжтой. Жишээ нь: `lab4.html#12`.
 
 ## Бүтэц

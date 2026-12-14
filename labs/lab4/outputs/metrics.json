@@ -1,0 +1,33 @@
+{
+ "threshold_from_val": 0.65,
+ "val": {
+  "iou": 0.988554123092766,
+  "dice": 0.994244121005149,
+  "mean_img_iou": 0.9846756721602259,
+  "neg_fp_area": 0.0013235365380887768,
+  "n": 159
+ },
+ "test": {
+  "iou": 0.9905859395491997,
+  "dice": 0.995270708858251,
+  "mean_img_iou": 0.9874294404167635,
+  "neg_fp_area": 0.0,
+  "n": 159
+ },
+ "test_iou_per_background": {
+  "bg01": 0.992,
+  "bg06": 0.9876
+ },
+ "best_val_iou_during_training": 0.9881609460441045,
+ "config": {
+  "ENCODER": "mobilenet_v2",
+  "ENCODER_WEIGHTS": "imagenet",
+  "TRAIN_CROP": 384,
+  "EVAL_WIDTH": 352,
+  "EPOCHS": 40,
+  "BATCH": 16,
+  "LR": 0.001,
+  "SEED": 42,
+  "SMOKE": false
+ }
+}
