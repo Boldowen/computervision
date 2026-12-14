@@ -42,7 +42,25 @@
     });
   }
 
+  const MODEL_CACHE = "cloak-model-v1";
   async function fetchWithProgress(url, cb) {
+    // cached copy from an earlier visit: instant start, works offline
+    const cache = self.caches ? await caches.open(MODEL_CACHE).catch(() => null) : null;
+    const hit = cache && (await cache.match(url));
+    if (hit) { const b = await hit.arrayBuffer(); cb(b.byteLength, b.byteLength); return b; }
+    let lastErr;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const buf = await download(url, cb);
+        if (cache) await cache.put(url, new Response(buf.slice(0), { headers: { "Content-Type": "application/octet-stream" } })).catch(() => {});
+        return buf;
+      } catch (e) { lastErr = e; setStatus(`Татах үед алдаа гарлаа, дахин оролдож байна (${attempt}/3)…`); await sleep(1500); }
+    }
+    throw lastErr;
+  }
+
+  async function download(url, cb) {
+    cb(0, 26501191);
     const res = await fetch(url);
     if (!res.ok) throw new Error(`загвар татаж чадсангүй (HTTP ${res.status})`);
     const total = +res.headers.get("content-length") || 26501191;

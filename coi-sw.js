@@ -1,14 +1,14 @@
 // Service worker for the live demo.
 // 1) Cross-origin isolation: GitHub Pages cannot send COOP/COEP headers, but multi-threaded WebAssembly
 //    (SharedArrayBuffer) needs them, so every response is re-served with the two headers.
-// 2) Cache: the U-Net model (26 MB) and ONNX Runtime files are kept in Cache Storage after the first load,
-//    so the demo starts instantly next time and also works without internet.
-const CACHE = "cloak-demo-v1";
-const CACHEABLE = (url) => url.endsWith(".onnx") || url.includes("cdn.jsdelivr.net/npm/onnxruntime-web@");
+// 2) Cache: the ONNX Runtime files from the CDN are kept in Cache Storage after the first load.
+//    (The 26 MB model is cached by the page itself, see assets/cloak-demo.js, so its download can show progress.)
+const CACHE = "cloak-ort-v2";
+const CACHEABLE = (url) => url.includes("cdn.jsdelivr.net/npm/onnxruntime-web@");
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+  for (const k of await caches.keys()) if (k.startsWith("cloak-demo-") || (k.startsWith("cloak-ort-") && k !== CACHE)) await caches.delete(k);
   await self.clients.claim();
 })()));
 
@@ -30,7 +30,8 @@ self.addEventListener("fetch", (e) => {
       const hit = await cache.match(r.url);
       if (hit) return isolate(hit);
       const res = await fetch(r);
-      if (res.ok) await cache.put(r.url, res.clone());
+      // store in the background: the page gets the response (streaming) immediately
+      if (res.ok || res.type === "opaque") e.waitUntil(cache.put(r.url, res.clone()).catch(() => {}));
       return isolate(res);
     }
     return isolate(await fetch(r));
